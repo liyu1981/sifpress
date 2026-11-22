@@ -301,7 +301,7 @@ export function ArticleIndexPage({ tag, page }: { tag?: string; page: number }) 
   return (
     <div className="mx-auto w-full max-w-5xl">
       <header className="mb-6 space-y-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight">
+        <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
           {t('article.indexTitle')}
         </h1>
         <p className="text-sm text-muted-foreground">{t('article.indexDescription')}</p>
@@ -369,7 +369,7 @@ export function ArticleIndexPage({ tag, page }: { tag?: string; page: number }) 
                 <h2 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   {t('article.visibilityField')}
                 </h2>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap gap-1 lg:flex-col">
                   {statusOptions.map(option => (
                     <button
                       key={option.value}
@@ -380,7 +380,7 @@ export function ArticleIndexPage({ tag, page }: { tag?: string; page: number }) 
                           goToPage(1);
                         }
                       }}
-                      className={`rounded-lg px-3 py-1.5 text-left text-sm font-medium transition-colors ${
+                      className={`rounded-full px-3 py-1.5 text-left text-sm font-medium transition-colors lg:rounded-lg ${
                         filter === option.value
                           ? 'bg-accent text-accent-foreground'
                           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -398,7 +398,7 @@ export function ArticleIndexPage({ tag, page }: { tag?: string; page: number }) 
                 <h2 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   {t('article.tagField')}
                 </h2>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto lg:max-h-none lg:overflow-visible">
                   <button
                     type="button"
                     onClick={() => selectTag(undefined)}

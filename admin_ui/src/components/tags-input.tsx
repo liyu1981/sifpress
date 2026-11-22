@@ -164,7 +164,7 @@ export function TagsInput({ value, onChange, placeholder, className }: TagsInput
             }}
             placeholder={value.length === 0 ? placeholder : ''}
             aria-label={t('editor.tagsField')}
-            className="min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="min-w-24 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
           />
         </div>
       </PopoverAnchor>

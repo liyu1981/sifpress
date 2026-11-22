@@ -315,8 +315,8 @@ function ContextBand({
       )}
       {shown.map((line, index) => (
         <div key={`${direction}-${firstIndex + index}`} className="grid grid-cols-2">
-          <div className="flex min-w-0 items-start gap-2 bg-muted/20 px-2">
-            <span className="w-9 shrink-0 select-none text-right font-mono text-[10px] leading-5 text-muted-foreground/40 tabular-nums">
+          <div className="flex min-w-0 items-start gap-1.5 bg-muted/20 px-1.5 sm:gap-2 sm:px-2">
+            <span className="w-7 shrink-0 select-none text-right font-mono text-[10px] leading-5 text-muted-foreground/40 tabular-nums sm:w-9">
               {startLine + firstIndex + index}
             </span>
             <span className="min-w-0 flex-1 font-mono text-xs leading-5 break-words whitespace-pre-wrap">

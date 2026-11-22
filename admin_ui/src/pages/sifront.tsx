@@ -359,7 +359,8 @@ function MetaTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full table-fixed border-collapse text-sm">
+      {/* Fixed 34/33/33 columns: keep them readable by scrolling on phones. */}
+      <table className="w-full min-w-[34rem] table-fixed border-collapse text-sm">
         <colgroup>
           <col className="w-[34%]" />
           <col className="w-[33%]" />
@@ -463,8 +464,13 @@ function SifrontCard({
 
   return (
     <Card size="sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+      {/*
+       * Phones: the action cluster is five buttons wide, so it moves below the
+       * title instead of squeezing (and clipping) it in the header's second
+       * column.
+       */}
+      <CardHeader className="max-sm:grid-cols-1">
+        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           {sf.name}
           {sf.is_active && <Badge variant="default">{t('sifront.active')}</Badge>}
           {sf.is_virtual && <Badge variant="secondary">{t('sifront.virtual')}</Badge>}
@@ -473,7 +479,7 @@ function SifrontCard({
           {t('sifront.version', { version: sf.version })} ·{' '}
           {formatTimestamp(sf.updated_at, i18n.language)}
         </CardDescription>
-        <CardAction className="flex items-center gap-2">
+        <CardAction className="flex flex-wrap items-center justify-end gap-2 max-sm:col-span-full max-sm:row-span-1 max-sm:row-start-auto max-sm:justify-self-stretch max-sm:justify-start">
           {sf.is_active && (
             <>
               <Button asChild variant="outline" size="sm">
@@ -736,7 +742,7 @@ export function SifrontsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t('sifront.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('sifront.description')}</p>

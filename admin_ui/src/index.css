@@ -12,6 +12,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Horizontal rails that scroll without a visible scrollbar: the admin header
+ * nav, and the editor / settings / KV tab lists on phones, where they turn
+ * from a vertical rail into a one-line bar.
+ */
+@utility no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
@@ -595,6 +609,16 @@
 .milkdown-editor .milkdown .ProseMirror {
   padding: 40px 90px;
   outline: none;
+}
+
+/*
+ * Phones: a 90px gutter leaves ~10 characters per line once the page padding
+ * and the tab rail are accounted for, so keep the editor text edge to edge.
+ */
+@media (max-width: 40rem) {
+  .milkdown-editor .milkdown .ProseMirror {
+    padding: 20px 16px;
+  }
 }
 
 /* Long code lines must scroll inside the block, not widen the document. */

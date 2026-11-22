@@ -571,7 +571,7 @@ function UserRow({
 
   return (
     <li className="rounded-lg bg-muted/50 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
             <span className="truncate">{user.username}</span>
@@ -1833,12 +1833,14 @@ export function AccountManagementPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="space-y-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight">{t('account.pageTitle')}</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+          {t('account.pageTitle')}
+        </h1>
         <p className="text-sm text-muted-foreground">{t('account.pageDescription')}</p>
       </header>
 
       <Tabs defaultValue="profile" className="gap-6 md:flex-row">
-        <TabsList className="w-fit flex-row gap-1 bg-transparent p-0 dark:bg-transparent md:h-auto md:w-44 md:flex-col md:items-stretch md:self-start">
+        <TabsList className="no-scrollbar w-fit max-w-full flex-row gap-1 overflow-x-auto bg-transparent p-0 dark:bg-transparent [&>*]:shrink-0 md:[&>*]:shrink md:h-auto md:w-44 md:flex-col md:items-stretch md:self-start">
           <TabsTrigger
             value="profile"
             className="group justify-end rounded-full border-transparent px-0 data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent dark:data-[state=active]:shadow-none"
@@ -1895,7 +1897,7 @@ export function AccountAdminPage() {
     return (
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <header className="space-y-2">
-          <h1 className="font-heading text-3xl font-bold tracking-tight">
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
             {t('account.adminPageTitle')}
           </h1>
         </header>
@@ -1911,7 +1913,7 @@ export function AccountAdminPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="space-y-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight">
+        <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
           {t('account.adminPageTitle')}
         </h1>
         <p className="text-sm text-muted-foreground">{t('account.adminPageDescription')}</p>
@@ -1933,12 +1935,14 @@ export function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="space-y-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight">{t('settings.title')}</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+          {t('settings.title')}
+        </h1>
         <p className="text-sm text-muted-foreground">{t('settings.description')}</p>
       </header>
 
       <Tabs defaultValue="system" className="gap-6 md:flex-row">
-        <TabsList className="w-fit flex-row gap-1 bg-transparent p-0 dark:bg-transparent md:h-auto md:w-44 md:flex-col md:items-stretch md:self-start">
+        <TabsList className="no-scrollbar w-fit max-w-full flex-row gap-1 overflow-x-auto bg-transparent p-0 dark:bg-transparent [&>*]:shrink-0 md:[&>*]:shrink md:h-auto md:w-44 md:flex-col md:items-stretch md:self-start">
           <TabsTrigger
             value="system"
             className="group justify-end rounded-full border-transparent px-0 data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent dark:data-[state=active]:shadow-none"

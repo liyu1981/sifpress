@@ -293,7 +293,9 @@ export function AssetsPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="font-heading text-3xl font-bold tracking-tight">{t('assets.title')}</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+            {t('assets.title')}
+          </h1>
           <p className="text-sm text-muted-foreground">{t('assets.description')}</p>
         </div>
         <Badge variant="outline">{t('assets.total', { count: total })}</Badge>
@@ -382,7 +384,7 @@ export function AssetsPage() {
                     <span className="min-w-0 flex-1 truncate">{item.file.name}</span>
                     {item.status === 'processing' && item.progress !== undefined && (
                       <span
-                        className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-muted"
+                        className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted sm:w-24"
                         role="progressbar"
                         aria-valuenow={Math.round(item.progress * 100)}
                         aria-valuemin={0}

@@ -1256,7 +1256,7 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
     <>
       <div className="w-full">
         {isRevisionPreview && (
-          <div className="glass-control mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
+          <div className="glass-control mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
             <div className="flex items-center gap-2 text-sm">
               <Undo2 className="size-4 text-amber-600" />
               <span className="text-amber-700 dark:text-amber-400">
@@ -1275,8 +1275,8 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
           onSubmit={isRevisionPreview ? e => e.preventDefault() : handleSave}
           className="w-full space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="font-heading text-3xl font-bold tracking-tight">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
               {editing ? t('editor.editTitle') : t('editor.newTitle')}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -1357,9 +1357,10 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
             value={activeTab}
             onValueChange={v => setActiveTab(v as typeof activeTab)}
             orientation="vertical"
-            className="flex flex-row gap-4"
+            className="flex flex-col gap-3 sm:flex-row sm:gap-4"
           >
-            <TabsList className="glass-control flex-col items-stretch justify-start gap-1 rounded-2xl p-2">
+            {/* Vertical rail from `sm` up, a scrollable one-line bar on phones. */}
+            <TabsList className="no-scrollbar glass-control w-full flex-row items-stretch justify-start gap-1 overflow-x-auto rounded-2xl p-2 sm:w-fit sm:flex-col sm:overflow-visible max-sm:[&>*]:shrink-0">
               <TabsTrigger value="editor" className="justify-start">
                 {t('editor.bodyTitle')}
               </TabsTrigger>
@@ -1548,7 +1549,7 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
                               value={seoDescription}
                               onChange={event => setSeoDescription(event.target.value)}
                               placeholder={t('editor.seoDescriptionPlaceholder')}
-                              className="min-h-20 w-full resize-y rounded-xl border border-input bg-background p-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+                              className="min-h-20 w-full resize-y rounded-xl border border-input bg-background p-3 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:text-sm"
                               readOnly={isRevisionPreview}
                             />
                             <span className="text-[0.65rem] leading-none text-muted-foreground">
@@ -1665,7 +1666,7 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
                           setRawDirty(true);
                         }}
                         readOnly={isRevisionPreview}
-                        className="h-64 w-full resize-y rounded-xl border border-input bg-background p-3 font-mono text-sm leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="h-64 w-full resize-y rounded-xl border border-input bg-background p-3 font-mono text-base leading-6 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:text-sm"
                         spellCheck={false}
                       />
                       {rawError !== null && (
@@ -1704,7 +1705,7 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
                         setSourceDirty(true);
                       }}
                       readOnly={isRevisionPreview}
-                      className="min-h-[60vh] w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 outline-none"
+                      className="min-h-[60vh] w-full resize-y bg-transparent p-4 font-mono text-base leading-6 outline-none md:text-sm"
                       spellCheck={false}
                     />
                   )}
@@ -1857,8 +1858,9 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
                       {t('editor.grantsDescription')}
                     </p>
 
+                    {/* Scrolls on phones instead of squeezing four input columns. */}
                     <div className="overflow-x-auto rounded-xl">
-                      <table className="w-full text-sm">
+                      <table className="w-full min-w-[34rem] text-sm">
                         <thead>
                           <tr className="text-left text-xs text-muted-foreground">
                             <th className="px-3 py-2 font-medium">{t('editor.grantUsername')}</th>
@@ -1964,7 +1966,7 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
           type="button"
           onMouseDown={event => event.preventDefault()}
           onClick={() => (hasSelection ? handleReviseSelection() : setAgentOpen(true))}
-          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-[0_8px_32px_-4px_rgba(0,0,0,0.35)] transition-transform hover:scale-105 active:scale-95 dark:bg-muted dark:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.6)]"
+          className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-[0_8px_32px_-4px_rgba(0,0,0,0.35)] transition-transform hover:scale-105 active:scale-95 sm:bottom-6 dark:bg-muted dark:shadow-[0_8px_32px_-4px_rgba(0,0,0,0.6)]"
           aria-expanded={agentOpen}
         >
           {hasSelection ? <Sparkles className="size-4" /> : <Bot className="size-4" />}
@@ -1985,17 +1987,14 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
       )}
 
       {agentOpen && (
-        <aside
-          className="fixed bottom-0 left-1/2 z-50 flex -translate-x-1/2 flex-col rounded-t-2xl shadow-[0_-8px_40px_-8px_rgba(0,0,0,0.35)] dark:shadow-[0_-8px_40px_-8px_rgba(0,0,0,0.6)]"
-          style={{ width: 'min(80vw, 51.2rem)' }}
-        >
+        <aside className="fixed bottom-0 left-1/2 z-50 flex w-[calc(100vw-1rem)] max-w-[51.2rem] -translate-x-1/2 flex-col rounded-t-2xl shadow-[0_-8px_40px_-8px_rgba(0,0,0,0.35)] sm:w-[80vw] dark:shadow-[0_-8px_40px_-8px_rgba(0,0,0,0.6)]">
           <SifpressReAgent
             draft={agentDraft}
             editor={editorBridge}
             selection={agentSelection}
             onClearSelection={handleClearSelection}
             surface="solid"
-            className="h-[70vh] rounded-b-none"
+            className="h-[70vh] max-h-[calc(100dvh-1rem)] rounded-b-none"
             onClose={handleCloseAgent}
           />
         </aside>

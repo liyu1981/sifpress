@@ -41,8 +41,8 @@ function AppHeader() {
   }
 
   return (
-    <header className="apple-panel sticky top-4 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl -mx-4 px-6 py-2">
-      <nav className="flex items-center gap-1">
+    <header className="apple-panel sticky top-2 z-10 -mx-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-2xl px-3 py-2 sm:top-4 sm:-mx-4 sm:px-6">
+      <nav className="no-scrollbar -mx-1 order-2 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-1 sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0 max-sm:[&>*]:shrink-0">
         <Button asChild variant="ghost" size="sm" title={t('nav.front')}>
           <a href={appBaseUrl()}>
             <Home className="size-4" />
@@ -108,7 +108,7 @@ function AppHeader() {
           </>
         )}
       </nav>
-      <div className="flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         {canInstall && (
           <Button
             variant="ghost"
@@ -198,9 +198,9 @@ function RootLayout() {
 
   if (status === 'loading') {
     return (
-      <div className="ambient-bg min-h-screen w-full">
+      <div className="ambient-bg min-h-dvh w-full">
         <AmbientBackground />
-        <div className="relative z-10 flex min-h-screen items-center justify-center">
+        <div className="relative z-10 flex min-h-dvh items-center justify-center">
           <Loader2 className="size-8 animate-spin text-muted-foreground" />
         </div>
       </div>
@@ -220,10 +220,10 @@ function RootLayout() {
   }
 
   return (
-    <div className="ambient-bg min-h-screen w-full overflow-x-clip">
+    <div className="ambient-bg min-h-dvh w-full overflow-x-clip">
       <AmbientBackground />
       <Toaster />
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-12">
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:gap-6 sm:px-6 sm:py-12">
         <AppHeader />
         {!online && (
           <div

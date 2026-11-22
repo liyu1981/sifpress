@@ -155,7 +155,7 @@ export function OwnerPicker({ owner, disabled = false, onChange }: OwnerPickerPr
               onFocus={() => setOpen(true)}
               placeholder={owner === null ? t('editor.ownerPlaceholder') : t('editor.ownerChange')}
               aria-label={t('editor.ownerTitle')}
-              className="min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="min-w-24 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
             />
           )}
         </div>

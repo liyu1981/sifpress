@@ -26,9 +26,9 @@ export function MigrationScreen() {
   const pending = (status.data?.migrations ?? []).filter(m => !m.applied);
 
   return (
-    <div className="ambient-bg min-h-screen w-full">
+    <div className="ambient-bg min-h-dvh w-full">
       <AmbientBackground />
-      <div className="relative z-10 flex min-h-screen items-center justify-center px-6 py-12">
+      <div className="relative z-10 flex min-h-dvh items-center justify-center px-6 py-12">
         <div className="glass-control w-full max-w-md rounded-2xl p-8">
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">

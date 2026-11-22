@@ -209,7 +209,7 @@ export function ArticleDetailPage({ slug }: { slug: string }) {
                   </div>
                 )}
               </div>
-              <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
+              <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight sm:text-4xl">
                 {page.title}
               </h1>
               <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">

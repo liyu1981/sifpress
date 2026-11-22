@@ -90,9 +90,9 @@ export function ReviewChangesDialog({
         showClose={false}
         onEscapeKeyDown={event => event.preventDefault()}
         onInteractOutside={event => event.preventDefault()}
-        className="glass-control-opaque flex h-[85vh] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 p-0"
+        className="glass-control-opaque flex h-[85dvh] w-[calc(100vw-1rem)] max-w-5xl flex-col gap-0 p-0 sm:w-[calc(100vw-2rem)]"
       >
-        <DialogHeader className="border-b border-border/50 px-6 pt-6 pb-4">
+        <DialogHeader className="border-b border-border/50 px-4 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-4">
           <DialogTitle>{t('editor.reviewTitle')}</DialogTitle>
           <DialogDescription asChild>
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -117,8 +117,8 @@ export function ReviewChangesDialog({
         </DialogHeader>
 
         <div className="grid grid-cols-2 border-b border-border/50 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-          <span className="px-6 py-2">{t('editor.reviewBefore')}</span>
-          <span className="border-l border-border/50 px-6 py-2">
+          <span className="truncate px-3 py-2 sm:px-6">{t('editor.reviewBefore')}</span>
+          <span className="truncate border-l border-border/50 px-3 py-2 sm:px-6">
             {t('editor.reviewAfter')}
             {hasChanges && (
               <span className="ml-2 font-normal normal-case text-muted-foreground/70">
@@ -150,7 +150,7 @@ export function ReviewChangesDialog({
           )}
         </div>
 
-        <DialogFooter className="items-center border-t border-border/50 px-6 py-4 sm:justify-between">
+        <DialogFooter className="flex-wrap items-center border-t border-border/50 px-4 py-3 sm:justify-between sm:px-6 sm:py-4">
           <span className="text-xs text-muted-foreground">{t('editor.reviewDirtyHint')}</span>
           <div className="flex items-center gap-2">
             <Button type="button" variant="glass" size="sm" onClick={() => onClose(before)}>

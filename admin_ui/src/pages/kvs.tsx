@@ -455,7 +455,7 @@ function KvAccessPanel({ pair }: { pair: KvPair }) {
       <p className="text-xs text-muted-foreground">{t('kvs.accessDescription')}</p>
 
       <div className="overflow-x-auto rounded-xl border-2 border-black/25 dark:border-border">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[34rem] text-sm">
           <thead>
             <tr className="border-b-2 border-black/25 text-left text-xs text-muted-foreground dark:border-border">
               <th className="px-3 py-2 font-medium">{t('kvs.grantUsername')}</th>
@@ -781,14 +781,16 @@ export function KvsPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-2">
-          <h1 className="font-heading text-3xl font-bold tracking-tight">{t('kvs.title')}</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+            {t('kvs.title')}
+          </h1>
           <p className="text-sm text-muted-foreground">{t('kvs.description')}</p>
         </div>
         <Badge variant="outline">{t('kvs.total', { count: total })}</Badge>
       </header>
 
       <Tabs defaultValue="browse" className="gap-6 md:flex-row">
-        <TabsList className="w-fit flex-row gap-1 bg-transparent p-0 dark:bg-transparent md:h-auto md:w-44 md:flex-col md:items-stretch md:self-start">
+        <TabsList className="no-scrollbar w-fit max-w-full flex-row gap-1 overflow-x-auto bg-transparent p-0 dark:bg-transparent [&>*]:shrink-0 md:[&>*]:shrink md:h-auto md:w-44 md:flex-col md:items-stretch md:self-start">
           <TabsTrigger
             value="browse"
             className="group justify-end rounded-full border-transparent px-0 data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent dark:data-[state=active]:shadow-none"

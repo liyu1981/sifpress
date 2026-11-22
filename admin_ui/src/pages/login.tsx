@@ -132,8 +132,8 @@ export function LoginPage({ next }: { next?: string }) {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-sm items-center justify-center py-16">
-      <form onSubmit={handleSubmit} className="glass-control w-full rounded-2xl p-8">
+    <div className="mx-auto flex w-full max-w-sm items-center justify-center py-8 sm:py-16">
+      <form onSubmit={handleSubmit} className="glass-control w-full rounded-2xl p-6 sm:p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <LogIn className="size-6" />
