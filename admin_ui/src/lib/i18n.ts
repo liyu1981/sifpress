@@ -35,6 +35,12 @@ const en = {
   language: {
     toggle: 'Switch language',
   },
+  pwa: {
+    install: 'Install',
+    installHint:
+      'Install the admin as an app: it opens in its own window and starts without a network connection.',
+    offline: 'You are offline — changes cannot be saved until the connection is back.',
+  },
   footer: {
     poweredBy: 'Powered by Sifpress v{{version}}',
     demoPage: 'Markdown Syntax',
@@ -902,6 +908,11 @@ const zh = {
   },
   language: {
     toggle: '切换语言',
+  },
+  pwa: {
+    install: '安装',
+    installHint: '将管理后台安装为应用：在独立窗口中打开，断网时也能启动。',
+    offline: '当前离线，恢复连接前无法保存修改。',
   },
   footer: {
     poweredBy: '由 Sifpress v{{version}} 驱动',

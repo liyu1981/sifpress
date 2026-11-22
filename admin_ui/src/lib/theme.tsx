@@ -11,10 +11,24 @@ function getSystemTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+/**
+ * Window/status-bar tint, mirroring PWA_THEME_COLOR in src/pwa.php (the server
+ * emits the same two values as media-query metas, so the title bar is right
+ * before the bundle runs). A pinned theme has to override both of them: the
+ * metas cannot be re-targeted, but they can be made to agree.
+ */
+const THEME_COLORS = { light: '#f5f5f5', dark: '#0a0a0a' } as const;
+
 export function applyTheme(theme: Theme): void {
   const resolved = theme === 'system' ? getSystemTheme() : theme;
 
   document.documentElement.classList.toggle('dark', resolved === 'dark');
+
+  const color = THEME_COLORS[resolved];
+
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.setAttribute('content', color);
+  }
 }
 
 interface ThemeContextValue {

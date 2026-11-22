@@ -51,7 +51,9 @@ server configuration.
 
 - **Admin UI** — React 19 + TanStack Router/Query + Tailwind v4 + shadcn/ui,
   DB-backed sessions, roles (admin / editor / viewer), page-level grants and a
-  Milkdown WYSIWYG markdown editor.
+  Milkdown WYSIWYG markdown editor. It is installable too: the admin is a PWA,
+  so it opens in its own window and starts from cache when the network is gone
+  (see [Installable admin](#installable-admin-pwa)).
 - **Content** — articles with tags, front matter and full-text search (SQLite
   FTS5 in WAL mode), asset uploads with browser-generated thumbnails, SEO
   settings with sitemap/robots, analytics head tags.
@@ -135,9 +137,11 @@ Sign in with `admin` / `admin` — a password change is forced on first login.
 | `/sifpress.php?p=sifpress/api&action=auth.login` | JSON API |
 | `/sifpress.php?p=sifpress/oauth&action=start&provider=google` | social sign-in (302 to the provider) |
 | `/sifpress.php?p=sifpress/migration&action=run` | apply migrations over HTTP |
+| `/sifpress.php?p=sifpress/pwa/manifest.webmanifest` | admin app manifest (PWA) |
+| `/sifpress.php?p=sifpress/pwa/sw.js` | admin service worker (PWA) |
 
 Anything starting with `p=sifpress/` is handled server-side (`api`,
-`oauth`, `migration`, `asset`, `update`, `seo`, `favicon`, `admin/…`); everything else
+`oauth`, `migration`, `asset`, `update`, `seo`, `favicon`, `pwa`, `admin/…`); everything else
 belongs to the active sifront. There are no `.htaccess` rules and no `#/`
 hash routes — route changes go through `history.pushState`, so back/forward
 work out of the box and every link is real.
@@ -166,6 +170,20 @@ emits `?p=` links until a clean-path request has actually been observed (proof
 the rules are live), then keeps a marker in the DB folder. Set it to `1` to
 force clean paths or `0` to pin the `?p=` form even with the rules installed;
 `php sifpress.php rewrite --forget` clears the marker.
+
+## Installable admin (PWA)
+
+The admin SPA is a PWA: open it, and the browser offers to install it (an
+**Install** button also appears in the header while the browser is offering).
+Installed, it opens in its own window, keeps the admin in the app instead of
+the browser tab, and boots from cache when offline — you get the UI and an
+offline banner, not a network error.
+
+Nothing to configure: the manifest, the service worker and the icons are
+served by the artifact itself, at any mount depth and in both URL modes. The
+JSON API is never cached (sessions and grants never reach disk), and the
+public sifront is outside the app's scope once clean paths are enabled.
+Details, cache policy and icon regeneration: [docs/pwa.md](docs/pwa.md).
 
 ## The front: sifronts
 

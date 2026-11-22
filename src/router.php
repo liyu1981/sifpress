@@ -12,6 +12,7 @@
  *   p=sifpress/update     -> update check / upgrade
  *   p=sifpress/seo        -> sitemap / robots.txt
  *   p=sifpress/favicon    -> favicon serving
+ *   p=sifpress/pwa/...    -> PWA: manifest, service worker, icons (admin app)
  *   p=sifpress/dev        -> dev-only seeder (dev builds only)
  *   p=sifpress/admin/...  -> admin SPA (React)
  *   p=/article/hello      -> viewer SPA (sifront), route /article/hello
@@ -80,6 +81,24 @@ if (str_starts_with($p, 'sifpress/')) {
 
     if ($inner === 'favicon') {
         handle_favicon();
+    }
+
+    /*
+     * PWA endpoints of the admin app: the manifest, its service worker and
+     * the embedded icons (see src/pwa.php). They must be dispatched before
+     * the SPA catch-all below.
+     */
+    if ($inner === 'pwa/manifest.webmanifest') {
+        handle_pwa_manifest();
+    }
+
+    if ($inner === 'pwa/sw.js') {
+        handle_pwa_service_worker();
+    }
+
+    /* An icon path outside the embedded sizes is a 404, never an SPA route. */
+    if (str_starts_with($inner, 'pwa/icon-')) {
+        handle_pwa_icon(pwa_icon_key($inner) ?? '');
     }
 
     // ___BEGIN_DEV_ROUTE___

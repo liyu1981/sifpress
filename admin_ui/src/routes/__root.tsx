@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createRootRoute, Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import { ChevronDown, Home, Loader2, LogOut } from 'lucide-react';
+import { ChevronDown, Download, Home, Loader2, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Toaster } from '@/components/ui/sonner';
+import { useInstallPrompt, useOnlineStatus } from '@/lib/pwa';
 import { useAuth } from 'ui-sdk';
 import { appBaseUrl, DEMO_PAGE_SLUG, systemApi } from 'ui-sdk';
 import { ChangePasswordPage } from '@/pages/change-password';
@@ -30,6 +31,7 @@ function serverNeedsMigration(): boolean {
 function AppHeader() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const { canInstall, install } = useInstallPrompt();
   const navigate = useNavigate();
   const activeClass = 'bg-accent text-accent-foreground';
 
@@ -107,6 +109,17 @@ function AppHeader() {
         )}
       </nav>
       <div className="flex items-center gap-1">
+        {canInstall && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void install()}
+            title={t('pwa.installHint')}
+          >
+            <Download className="size-4" />
+            <span className="hidden sm:inline">{t('pwa.install')}</span>
+          </Button>
+        )}
         <ThemeToggle />
         {user !== null && (
           <DropdownMenu>
@@ -151,6 +164,7 @@ function AppHeader() {
 function RootLayout() {
   const { t } = useTranslation();
   const { status, user } = useAuth();
+  const online = useOnlineStatus();
   const pathname = useRouterState({
     select: state => state.location.pathname,
   });
@@ -211,6 +225,14 @@ function RootLayout() {
       <Toaster />
       <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-12">
         <AppHeader />
+        {!online && (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm text-amber-900 dark:text-amber-200"
+          >
+            {t('pwa.offline')}
+          </div>
+        )}
         <main className="animate-in slide-in-from-bottom-3 duration-500 ease-out">{content}</main>
 
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-6 pb-2 text-sm text-muted-foreground">

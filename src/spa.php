@@ -323,6 +323,8 @@ function serve_spa(string $route): never
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-cache');
     header('X-Content-Type-Options: nosniff');
+    /* Lets the service worker tell one build's shell from the next (src/pwa.php). */
+    header('X-Sifpress-Shell: ' . pwa_shell_signature());
 
     $html = EMBEDDED_HTML;
 
@@ -342,6 +344,8 @@ function serve_spa(string $route): never
         '">';
     $meta .= '<script>window.APP_VERSION=' . json_encode(APP_VERSION) . ';</script>';
     $meta .= base_url_meta();
+    /* Manifest, theme colour, apple tags and the service-worker registration. */
+    $meta .= pwa_head_tags();
 
     /*
      * Rich SEO meta (title, description, OG/Twitter, canonical, JSON-LD)
