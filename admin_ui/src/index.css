@@ -569,6 +569,14 @@
   min-height: 50vh;
 }
 
+/* Writebox per-note font: the wrapper carries the user's font-family
+   string in `--writebox-font`; this rule (higher specificity than the base
+   below) consumes it, so the WYSIWYG editor renders in the chosen face. */
+.writebox-editor .milkdown-editor .milkdown {
+  --crepe-font-default: var(--writebox-font, 'Geist Variable', sans-serif);
+  --crepe-font-title: var(--writebox-font, 'Geist Variable', sans-serif);
+}
+
 .milkdown-editor .milkdown {
   padding: 0;
   color: var(--foreground);

@@ -88,6 +88,11 @@ function AppHeader() {
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
+              <Link to="/admin/writebox" activeProps={{ className: activeClass }}>
+                {t('nav.writebox')}
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
               <Link
                 to="/admin/kvs"
                 activeOptions={{ exact: true }}

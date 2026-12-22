@@ -8,6 +8,7 @@
  *   p=sifpress/migration  -> schema migration status / run
  *   p=sifpress/asset      -> binary asset serving
  *   p=sifpress/oauth      -> social sign-in (start / provider callback)
+ *   p=sifpress/writebox/new -> 302 to the writebox composer (new note)
  *   p=sifpress/sifront-bundle -> a sifront's bundle.js (from its ZIP bundle)
  *   p=sifpress/update     -> update check / upgrade
  *   p=sifpress/seo        -> sitemap / robots.txt
@@ -65,6 +66,18 @@ if (str_starts_with($p, 'sifpress/')) {
 
     if ($inner === 'oauth') {
         handle_oauth((string) request_param('action', ''), $method);
+    }
+
+    /*
+     * One-click entry point for the sifront (and bookmarks): a stable URL
+     * that lands the writer in a fresh writebox note. Unauthenticated
+     * visitors hit the admin SPA's login gate (next=/admin/writebox/new)
+     * and are returned here after sign-in.
+     */
+    if ($inner === 'writebox/new') {
+        header('Location: ' . route_url('sifpress/admin/writebox/new'));
+        http_response_code(302);
+        exit;
     }
 
     if ($inner === 'sifront-bundle') {

@@ -7,7 +7,13 @@ import { placeholder } from '@milkdown/crepe/feature/placeholder';
 import { table } from '@milkdown/crepe/feature/table';
 import { toolbar } from '@milkdown/crepe/feature/toolbar';
 import type { Ctx } from '@milkdown/kit/ctx';
-import { commandsCtx, editorViewCtx, parserCtx, serializerCtx } from '@milkdown/kit/core';
+import {
+  commandsCtx,
+  editorViewCtx,
+  editorViewOptionsCtx,
+  parserCtx,
+  serializerCtx,
+} from '@milkdown/kit/core';
 import {
   headingSchema,
   paragraphSchema,
@@ -79,6 +85,12 @@ export interface MilkdownEditorProps {
   defaultValue?: string;
   onUpload?: (file: File) => Promise<string>;
   className?: string;
+  /**
+   * Fired after every document change (typing, paste, programmatic
+   * `setMarkdown`). For debounced autosave hosts; compare against the last
+   * saved content if programmatic sets should not count as edits.
+   */
+  onDocumentChange?: () => void;
 }
 
 /** Toolbar icon for the block-type dropdown (rendered via crepe's `Icon`). */
@@ -107,7 +119,9 @@ function setBlockType(ctx: Ctx, level: number | null): void {
 }
 
 export const MilkdownEditor = forwardRef<MilkdownEditorHandle, MilkdownEditorProps>(
-  function MilkdownEditor({ defaultValue = '', onUpload, className }, ref) {
+  function MilkdownEditor({ defaultValue = '', onUpload, className, onDocumentChange }, ref) {
+    const onDocumentChangeRef = useRef(onDocumentChange);
+    onDocumentChangeRef.current = onDocumentChange;
     const containerRef = useRef<HTMLDivElement>(null);
     const builderRef = useRef<CrepeBuilder | null>(null);
     const [blockMenu, setBlockMenu] = useState<{ rect: DOMRect; ctx: Ctx } | null>(null);
@@ -291,6 +305,21 @@ export const MilkdownEditor = forwardRef<MilkdownEditorHandle, MilkdownEditorPro
           defaultValue,
           mode: 'edit',
         });
+
+        if (onDocumentChangeRef.current !== undefined) {
+          builder.editor.config(ctx => {
+            ctx.update(editorViewOptionsCtx, prev => ({
+              ...prev,
+              // Structural subset of prosemirror-view's ViewUpdate; the
+              // package's types are not hoisted into this workspace package.
+              updateListener: (update: { docChanged: boolean }) => {
+                if (update.docChanged) {
+                  onDocumentChangeRef.current?.();
+                }
+              },
+            }));
+          });
+        }
 
         builder.addFeature(listItem);
         builder.addFeature(linkTooltip);

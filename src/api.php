@@ -4797,6 +4797,283 @@ function api_web_fetch(string $method): never
 }
 
 /* ------------------------------------------------------------------ */
+/* Writebox (personal scratch notes, docs/writebox.md)                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Validate a user-chosen CSS font-family string. Free-form on purpose
+ * ("Comic Code", "Georgia, serif", …), but bounded and character-restricted:
+ * it is interpolated into a CSS value, so braces/semicolons/urls and
+ * control characters are refused to keep it a font list and nothing else.
+ */
+function validate_writebox_font(string $font): ?string
+{
+    if ($font === '') {
+        return null;
+    }
+    if (mb_strlen($font) > 200) {
+        return 'must be at most 200 characters';
+    }
+    if (!preg_match('/^[\\w\\s\'".,\\-]+$/u', $font)) {
+        return 'may only contain letters, numbers, spaces, quotes, dots, commas and dashes';
+    }
+
+    return null;
+}
+
+/**
+ * One writebox note for the API. List rows carry an excerpt instead of the
+ * full body; `$withContent` decides which shape is emitted.
+ */
+function writebox_payload(array $note, bool $withContent): array
+{
+    $payload = [
+        'id' => (int) $note['id'],
+        'title' => (string) $note['title'],
+        'font_family' => (string) ($note['font_family'] ?? ''),
+        'created_by' => (int) $note['created_by'],
+        'created_at' => $note['created_at'],
+        'updated_at' => $note['updated_at'],
+    ];
+
+    if ($withContent) {
+        $payload['content_md'] = (string) $note['content_md'];
+    } else {
+        $payload['excerpt'] = writebox_excerpt((string) $note['content_md']);
+    }
+
+    return $payload;
+}
+
+/** Strip markdown to a short plain-text preview for list rows. */
+function writebox_excerpt(string $markdown, int $max = 160): string
+{
+    $plain = preg_replace('/!\[[^\]]*\]\([^)]*\)/', ' ', $markdown);
+    $plain = preg_replace('/```.*?```/s', ' ', $plain);
+    $plain = preg_replace('/^\s{0,3}#{1,6}\s+/m', ' ', $plain);
+    $plain = preg_replace('/[`*_>|#~\[\]()-]/', ' ', $plain);
+    $plain = preg_replace('/\s+/', ' ', $plain);
+    $plain = trim((string) $plain);
+
+    return mb_strlen($plain) > $max ? mb_substr($plain, 0, $max) . '…' : $plain;
+}
+
+function fetch_writebox_note(int $id): ?array
+{
+    $stmt = db()->prepare('SELECT * FROM writebox_notes WHERE id = ?');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+
+    return $row === false ? null : $row;
+}
+
+/**
+ * Writebox notes are personal: only the author (or an admin) may read or
+ * change a note, and the list only ever shows the caller's own notes.
+ */
+function writebox_can_access(array $user, array $note): bool
+{
+    return is_admin($user) || (int) $note['created_by'] === (int) $user['id'];
+}
+
+function api_writebox_list(string $method): never
+{
+    if ($method !== 'GET') {
+        json_response(['error' => 'Method not allowed'], 405);
+    }
+
+    require_permission('pages.write');
+    $user = current_user();
+
+    $page = max(1, (int) request_param('page', '1'));
+    $perPage = min(100, max(1, (int) request_param('per_page', '20')));
+    $q = trim((string) request_param('q', ''));
+
+    $where = 'created_by = :uid';
+    $params = ['uid' => (int) $user['id']];
+
+    if ($q !== '') {
+        $where .= ' AND (title LIKE :q OR content_md LIKE :q)';
+        $params['q'] = '%' . $q . '%';
+    }
+
+    $countStmt = db()->prepare("SELECT COUNT(*) FROM writebox_notes WHERE $where");
+    $countStmt->execute($params);
+    $total = (int) $countStmt->fetchColumn();
+
+    $stmt = db()->prepare(
+        "SELECT * FROM writebox_notes WHERE $where
+         ORDER BY updated_at DESC, id DESC
+         LIMIT :limit OFFSET :offset"
+    );
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value);
+    }
+    $stmt->bindValue('limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue('offset', ($page - 1) * $perPage, PDO::PARAM_INT);
+    $stmt->execute();
+
+    json_response([
+        'items' => array_map(
+            static fn (array $row): array => writebox_payload($row, false),
+            $stmt->fetchAll()
+        ),
+        'total' => $total,
+        'page' => $page,
+        'per_page' => $perPage,
+    ]);
+}
+
+function api_writebox_get(string $method): never
+{
+    if ($method !== 'GET') {
+        json_response(['error' => 'Method not allowed'], 405);
+    }
+
+    require_permission('pages.write');
+    $note = fetch_writebox_note((int) request_param('id', '0'));
+
+    if ($note === null) {
+        json_response(['error' => 'note not found'], 404);
+    }
+    if (!writebox_can_access(current_user(), $note)) {
+        json_response(['error' => 'forbidden'], 403);
+    }
+
+    json_response(['note' => writebox_payload($note, true)]);
+}
+
+function api_writebox_create(string $method): never
+{
+    if ($method !== 'POST') {
+        json_response(['error' => 'Method not allowed'], 405);
+    }
+
+    require_permission('pages.write');
+    $user = current_user();
+    $body = read_json_body();
+
+    $title = trim((string) ($body['title'] ?? ''));
+    $content = (string) ($body['content_md'] ?? '');
+    $fontFamily = trim((string) ($body['font_family'] ?? ''));
+
+    $errors = [];
+    if (mb_strlen($title) > 200) {
+        $errors['title'] = ['must be at most 200 characters'];
+    }
+    if (strlen($content) > 1024 * 1024) {
+        $errors['content_md'] = ['too large (max 1 MB)'];
+    }
+    $fontError = validate_writebox_font($fontFamily);
+    if ($fontError !== null) {
+        $errors['font_family'] = [$fontError];
+    }
+    if ($errors !== []) {
+        json_response(['error' => 'validation failed', 'errors' => $errors], 422);
+    }
+
+    if ($title === '') {
+        $title = gmdate('Y-m-d H:i');
+    }
+
+    $stmt = db()->prepare(
+        'INSERT INTO writebox_notes (title, content_md, font_family, created_by) VALUES (?, ?, ?, ?)'
+    );
+    $stmt->execute([$title, $content, $fontFamily, $user['id']]);
+
+    json_response(['note' => writebox_payload(fetch_writebox_note((int) db()->lastInsertId()), true)], 201);
+}
+
+function api_writebox_update(string $method): never
+{
+    if ($method !== 'PATCH') {
+        json_response(['error' => 'Method not allowed'], 405);
+    }
+
+    require_permission('pages.write');
+    $user = current_user();
+    $body = read_json_body();
+
+    $id = (int) ($body['id'] ?? request_param('id', '0'));
+    $note = fetch_writebox_note($id);
+
+    if ($note === null) {
+        json_response(['error' => 'note not found'], 404);
+    }
+    if (!writebox_can_access($user, $note)) {
+        json_response(['error' => 'forbidden'], 403);
+    }
+
+    $fields = [];
+    $params = [];
+    $errors = [];
+
+    if (array_key_exists('title', $body)) {
+        $title = trim((string) $body['title']);
+        if (mb_strlen($title) > 200) {
+            $errors['title'] = ['must be at most 200 characters'];
+        }
+        $fields[] = 'title = :title';
+        $params['title'] = $title;
+    }
+    if (array_key_exists('content_md', $body)) {
+        $content = (string) $body['content_md'];
+        if (strlen($content) > 1024 * 1024) {
+            $errors['content_md'] = ['too large (max 1 MB)'];
+        }
+        $fields[] = 'content_md = :content_md';
+        $params['content_md'] = $content;
+    }
+    if (array_key_exists('font_family', $body)) {
+        $fontFamily = trim((string) $body['font_family']);
+        $fontError = validate_writebox_font($fontFamily);
+        if ($fontError !== null) {
+            $errors['font_family'] = [$fontError];
+        }
+        $fields[] = 'font_family = :font_family';
+        $params['font_family'] = $fontFamily;
+    }
+
+    if (!empty($errors)) {
+        json_response(['error' => 'validation failed', 'errors' => $errors], 422);
+    }
+    if ($fields === []) {
+        json_response(['error' => 'nothing to update'], 422);
+    }
+
+    $params['id'] = $id;
+    db()->prepare(
+        'UPDATE writebox_notes SET ' . implode(', ', $fields) . ", updated_at = datetime('now') WHERE id = :id"
+    )->execute($params);
+
+    json_response(['note' => writebox_payload(fetch_writebox_note($id), true)]);
+}
+
+function api_writebox_delete(string $method): never
+{
+    if ($method !== 'DELETE') {
+        json_response(['error' => 'Method not allowed'], 405);
+    }
+
+    require_permission('pages.write');
+    $user = current_user();
+
+    $id = (int) request_param('id', '0');
+    $note = fetch_writebox_note($id);
+
+    if ($note === null) {
+        json_response(['error' => 'note not found'], 404);
+    }
+    if (!writebox_can_access($user, $note)) {
+        json_response(['error' => 'forbidden'], 403);
+    }
+
+    db()->prepare('DELETE FROM writebox_notes WHERE id = ?')->execute([$id]);
+
+    json_response(['ok' => true]);
+}
+
+/* ------------------------------------------------------------------ */
 /* Router                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -4974,6 +5251,21 @@ function handle_api(string $action, string $method): never
 
         case 'pages.ownerCandidates':
             api_pages_owner_candidates($method);
+
+        case 'writebox.list':
+            api_writebox_list($method);
+
+        case 'writebox.get':
+            api_writebox_get($method);
+
+        case 'writebox.create':
+            api_writebox_create($method);
+
+        case 'writebox.update':
+            api_writebox_update($method);
+
+        case 'writebox.delete':
+            api_writebox_delete($method);
 
         case 'users.list':
             api_users_list($method);

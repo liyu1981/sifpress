@@ -22,6 +22,9 @@ import { Route as AdminSifrontRouteImport } from './routes/admin/sifront'
 import { Route as AdminArticleSlugRouteImport } from './routes/admin/article.$slug'
 import { Route as AdminEditorSlugRouteImport } from './routes/admin/editor/$slug'
 import { Route as AdminEditorNewRouteImport } from './routes/admin/editor/new'
+import { Route as AdminWriteboxIndexRouteImport } from './routes/admin/writebox/index'
+import { Route as AdminWriteboxIdRouteImport } from './routes/admin/writebox/$id'
+import { Route as AdminWriteboxNewRouteImport } from './routes/admin/writebox/new'
 
 const SplatRoute = SplatRouteImport.update({
   id: '/$',
@@ -88,6 +91,21 @@ const AdminEditorNewRoute = AdminEditorNewRouteImport.update({
   path: '/admin/editor/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminWriteboxIndexRoute = AdminWriteboxIndexRouteImport.update({
+  id: '/admin/writebox/',
+  path: '/admin/writebox/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminWriteboxIdRoute = AdminWriteboxIdRouteImport.update({
+  id: '/admin/writebox/$id',
+  path: '/admin/writebox/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminWriteboxNewRoute = AdminWriteboxNewRouteImport.update({
+  id: '/admin/writebox/new',
+  path: '/admin/writebox/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
@@ -103,6 +121,9 @@ export interface FileRoutesByFullPath {
   '/admin/article/$slug': typeof AdminArticleSlugRoute
   '/admin/editor/$slug': typeof AdminEditorSlugRoute
   '/admin/editor/new': typeof AdminEditorNewRoute
+  '/admin/writebox/$id': typeof AdminWriteboxIdRoute
+  '/admin/writebox/new': typeof AdminWriteboxNewRoute
+  '/admin/writebox/': typeof AdminWriteboxIndexRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
@@ -118,6 +139,9 @@ export interface FileRoutesByTo {
   '/admin/article/$slug': typeof AdminArticleSlugRoute
   '/admin/editor/$slug': typeof AdminEditorSlugRoute
   '/admin/editor/new': typeof AdminEditorNewRoute
+  '/admin/writebox/$id': typeof AdminWriteboxIdRoute
+  '/admin/writebox/new': typeof AdminWriteboxNewRoute
+  '/admin/writebox': typeof AdminWriteboxIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +158,9 @@ export interface FileRoutesById {
   '/admin/article/$slug': typeof AdminArticleSlugRoute
   '/admin/editor/$slug': typeof AdminEditorSlugRoute
   '/admin/editor/new': typeof AdminEditorNewRoute
+  '/admin/writebox/$id': typeof AdminWriteboxIdRoute
+  '/admin/writebox/new': typeof AdminWriteboxNewRoute
+  '/admin/writebox/': typeof AdminWriteboxIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +178,9 @@ export interface FileRouteTypes {
     | '/admin/article/$slug'
     | '/admin/editor/$slug'
     | '/admin/editor/new'
+    | '/admin/writebox/$id'
+    | '/admin/writebox/new'
+    | '/admin/writebox/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
@@ -166,6 +196,9 @@ export interface FileRouteTypes {
     | '/admin/article/$slug'
     | '/admin/editor/$slug'
     | '/admin/editor/new'
+    | '/admin/writebox/$id'
+    | '/admin/writebox/new'
+    | '/admin/writebox'
   id:
     | '__root__'
     | '/$'
@@ -181,6 +214,9 @@ export interface FileRouteTypes {
     | '/admin/article/$slug'
     | '/admin/editor/$slug'
     | '/admin/editor/new'
+    | '/admin/writebox/$id'
+    | '/admin/writebox/new'
+    | '/admin/writebox/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +233,9 @@ export interface RootRouteChildren {
   AdminArticleSlugRoute: typeof AdminArticleSlugRoute
   AdminEditorSlugRoute: typeof AdminEditorSlugRoute
   AdminEditorNewRoute: typeof AdminEditorNewRoute
+  AdminWriteboxIdRoute: typeof AdminWriteboxIdRoute
+  AdminWriteboxNewRoute: typeof AdminWriteboxNewRoute
+  AdminWriteboxIndexRoute: typeof AdminWriteboxIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +331,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEditorNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/writebox/': {
+      id: '/admin/writebox/'
+      path: '/admin/writebox'
+      fullPath: '/admin/writebox/'
+      preLoaderRoute: typeof AdminWriteboxIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/writebox/$id': {
+      id: '/admin/writebox/$id'
+      path: '/admin/writebox/$id'
+      fullPath: '/admin/writebox/$id'
+      preLoaderRoute: typeof AdminWriteboxIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/writebox/new': {
+      id: '/admin/writebox/new'
+      path: '/admin/writebox/new'
+      fullPath: '/admin/writebox/new'
+      preLoaderRoute: typeof AdminWriteboxNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +369,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminArticleSlugRoute: AdminArticleSlugRoute,
   AdminEditorSlugRoute: AdminEditorSlugRoute,
   AdminEditorNewRoute: AdminEditorNewRoute,
+  AdminWriteboxIdRoute: AdminWriteboxIdRoute,
+  AdminWriteboxNewRoute: AdminWriteboxNewRoute,
+  AdminWriteboxIndexRoute: AdminWriteboxIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
