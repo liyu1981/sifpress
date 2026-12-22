@@ -31,9 +31,10 @@ import { MilkdownEditor, type MilkdownEditorHandle } from '@/lib/md-editor';
 import { assetsApi, writeboxApi, type WriteboxNote } from 'ui-sdk';
 import { assetSourceUrl } from 'ui-sdk';
 
-const AUTOSAVE_POLL_MS = 2000;
+const AUTOSAVE_DEBOUNCE_MS = 1000;
 
 type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
+type SaveSnapshot = { title: string; content: string; font: string };
 
 function SaveIndicator({ state }: { state: SaveState }) {
   const { t } = useTranslation();
@@ -119,8 +120,15 @@ export function WriteboxEditorPage({ id }: { id: number }) {
   const [fontOpen, setFontOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
-  const savedRef = useRef({ title: '', content: '', font: '' });
-  const latestRef = useRef<{ title: string; content: string; font: string } | null>(null);
+  const savedRef = useRef<SaveSnapshot>({ title: '', content: '', font: '' });
+  const latestRef = useRef<SaveSnapshot | null>(null);
+  const titleRef = useRef('');
+  const contentRef = useRef('');
+  const fontRef = useRef('');
+  const initializedIdRef = useRef<number | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savingRef = useRef(false);
+  const dirtyRef = useRef(false);
 
   usePageTitle(t('writebox.title'));
 
@@ -132,58 +140,20 @@ export function WriteboxEditorPage({ id }: { id: number }) {
   const note: WriteboxNote | undefined = noteQuery.data;
 
   useEffect(() => {
-    if (note === undefined) {
+    if (note === undefined || initializedIdRef.current === id) {
       return;
     }
-    setTitle(note.title);
+    initializedIdRef.current = id;
+    titleRef.current = note.title;
+    contentRef.current = note.content_md;
+    fontRef.current = note.font_family;
     savedRef.current = { title: note.title, content: note.content_md, font: note.font_family };
     latestRef.current = null;
-  }, [note]);
+    setTitle(note.title);
+  }, [note, id]);
 
   const flush = useCallback(
-    (state: { title: string; content: string; font: string }) => {
-      if (
-        state.title === savedRef.current.title &&
-        state.content === savedRef.current.content &&
-        state.font === savedRef.current.font
-      ) {
-        return;
-      }
-      setSaveState('saving');
-      void writeboxApi
-        .update({ id, title: state.title, content_md: state.content, font_family: state.font })
-        .then(updated => {
-          savedRef.current = {
-            title: updated.title,
-            content: updated.content_md,
-            font: updated.font_family,
-          };
-          setSaveState('saved');
-          toast.success(t('writebox.saved'));
-          void queryClient.invalidateQueries({ queryKey: ['writebox', 'list'] });
-        })
-        .catch(() => {
-          setSaveState('error');
-          toast.error(t('writebox.saveFailed'));
-        });
-    },
-    [id, queryClient, t],
-  );
-
-  /*
-   * Autosave by polling: every AUTOSAVE_POLL_MS, snapshot the editor and
-   * persist it only when it differs from the last saved state. Polling groups
-   * rapid edits into one save per tick and does not depend on the editor
-   * firing change events (crepe does not reliably expose them).
-   */
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const editor = editorRef.current;
-      if (editor === null) {
-        return;
-      }
-      const snapshot = { title, content: editor.getMarkdown(), font: note?.font_family ?? '' };
-      latestRef.current = snapshot;
+    function flushSnapshot(snapshot: SaveSnapshot) {
       if (
         snapshot.title === savedRef.current.title &&
         snapshot.content === savedRef.current.content &&
@@ -191,23 +161,95 @@ export function WriteboxEditorPage({ id }: { id: number }) {
       ) {
         return;
       }
-      console.log('[writebox-autosave] change detected, saving', {
-        id,
-        contentLength: snapshot.content.length,
-      });
-      flush(snapshot);
-    }, AUTOSAVE_POLL_MS);
-    return () => clearInterval(timer);
-  }, [flush, title, note, id]);
+      if (savingRef.current) {
+        latestRef.current = snapshot;
+        dirtyRef.current = true;
+        return;
+      }
+      savingRef.current = true;
+      setSaveState('saving');
+      void writeboxApi
+        .update({
+          id,
+          title: snapshot.title,
+          content_md: snapshot.content,
+          font_family: snapshot.font,
+        })
+        .then(updated => {
+          savedRef.current = {
+            title: updated.title,
+            content: updated.content_md,
+            font: updated.font_family,
+          };
+          savingRef.current = false;
+          setSaveState('saved');
+          toast.success(t('writebox.saved'));
+          void queryClient.invalidateQueries({ queryKey: ['writebox', 'list'] });
+          if (dirtyRef.current) {
+            dirtyRef.current = false;
+            const latest = latestRef.current;
+            if (latest !== null) {
+              flushSnapshot(latest);
+            }
+          }
+        })
+        .catch(() => {
+          savingRef.current = false;
+          setSaveState('error');
+          toast.error(t('writebox.saveFailed'));
+        });
+    },
+    [id, queryClient, t],
+  );
+
+  const scheduleSave = useCallback(
+    (snapshot: SaveSnapshot) => {
+      latestRef.current = snapshot;
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current);
+      }
+      saveTimerRef.current = setTimeout(() => {
+        saveTimerRef.current = null;
+        const latest = latestRef.current;
+        if (latest !== null) {
+          flush(latest);
+        }
+      }, AUTOSAVE_DEBOUNCE_MS);
+    },
+    [flush],
+  );
+
+  const flushNow = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const latest = latestRef.current;
+    if (latest !== null) {
+      flush(latest);
+    }
+  }, [flush]);
+
+  const handleContentChange = useCallback(
+    (markdown: string) => {
+      contentRef.current = markdown;
+      scheduleSave({ title: titleRef.current, content: markdown, font: fontRef.current });
+    },
+    [scheduleSave],
+  );
 
   /*
-   * Flush the last polled snapshot when leaving the page so nothing is lost.
+   * Flush the last pending snapshot when leaving the page so nothing is lost.
    * The snapshot in `latestRef` is the source of truth here, not the editor:
    * on unmount React detaches the child editor's ref before this cleanup
    * runs, and `flush` no-ops when the snapshot matches the last saved state.
    */
   useEffect(
     () => () => {
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
       const latest = latestRef.current;
       if (latest !== null) {
         flush(latest);
@@ -216,30 +258,29 @@ export function WriteboxEditorPage({ id }: { id: number }) {
     [flush],
   );
 
-  const rename = useMutation({
-    mutationFn: (nextTitle: string) =>
-      writeboxApi.update({
-        id,
-        title: nextTitle,
-        content_md: editorRef.current?.getMarkdown() ?? '',
-      }),
-    onSuccess: () => {
-      savedRef.current.title = title;
-      setSaveState('saved');
-      void queryClient.invalidateQueries({ queryKey: ['writebox'] });
-    },
-  });
-
   const applyFont = useMutation({
-    mutationFn: (fontFamily: string) =>
-      writeboxApi.update({
+    mutationFn: (fontFamily: string) => {
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      return writeboxApi.update({
         id,
         font_family: fontFamily,
-        title,
-        content_md: editorRef.current?.getMarkdown() ?? '',
-      }),
+        title: titleRef.current,
+        content_md: contentRef.current,
+      });
+    },
     onSuccess: updated => {
-      savedRef.current.font = updated.font_family;
+      savedRef.current = {
+        title: updated.title,
+        content: updated.content_md,
+        font: updated.font_family,
+      };
+      fontRef.current = updated.font_family;
+      if (latestRef.current !== null) {
+        latestRef.current = { ...latestRef.current, font: updated.font_family };
+      }
       setFontOpen(false);
       setSaveState('saved');
       void queryClient.invalidateQueries({ queryKey: ['writebox'] });
@@ -347,12 +388,13 @@ export function WriteboxEditorPage({ id }: { id: number }) {
 
         <Input
           value={title}
-          onChange={event => setTitle(event.target.value)}
-          onBlur={() => {
-            if (title !== savedRef.current.title) {
-              rename.mutate(title);
-            }
+          onChange={event => {
+            const next = event.target.value;
+            setTitle(next);
+            titleRef.current = next;
+            scheduleSave({ title: next, content: contentRef.current, font: fontRef.current });
           }}
+          onBlur={flushNow}
           placeholder={t('writebox.titlePlaceholder')}
           className="border-0 bg-transparent px-2 text-3xl font-semibold shadow-none focus-visible:ring-0"
           style={fontStack ? { fontFamily: fontStack } : undefined}
@@ -372,6 +414,7 @@ export function WriteboxEditorPage({ id }: { id: number }) {
           key={id}
           defaultValue={note.content_md}
           onUpload={handleUpload}
+          onChange={handleContentChange}
         />
       </div>
 

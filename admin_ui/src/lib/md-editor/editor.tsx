@@ -78,6 +78,7 @@ export interface MilkdownEditorHandle {
 export interface MilkdownEditorProps {
   defaultValue?: string;
   onUpload?: (file: File) => Promise<string>;
+  onChange?: (markdown: string) => void;
   className?: string;
 }
 
@@ -107,9 +108,11 @@ function setBlockType(ctx: Ctx, level: number | null): void {
 }
 
 export const MilkdownEditor = forwardRef<MilkdownEditorHandle, MilkdownEditorProps>(
-  function MilkdownEditor({ defaultValue = '', onUpload, className }, ref) {
+  function MilkdownEditor({ defaultValue = '', onUpload, onChange, className }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const builderRef = useRef<CrepeBuilder | null>(null);
+    const onChangeRef = useRef(onChange);
+    onChangeRef.current = onChange;
     const [blockMenu, setBlockMenu] = useState<{ rect: DOMRect; ctx: Ctx } | null>(null);
     const resolved = useResolvedTheme();
 
@@ -334,6 +337,14 @@ export const MilkdownEditor = forwardRef<MilkdownEditorHandle, MilkdownEditorPro
           .use(imageDirectiveTooltip)
           .config(configureDiagramTooltip())
           .use(diagramTooltip);
+
+        builder.on(listener => {
+          listener.markdownUpdated((_ctx, markdown, prevMarkdown) => {
+            if (markdown !== prevMarkdown) {
+              onChangeRef.current?.(markdown);
+            }
+          });
+        });
 
         builderRef.current = builder;
         void builder.create();
