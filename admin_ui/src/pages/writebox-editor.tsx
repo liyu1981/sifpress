@@ -31,7 +31,7 @@ import { MilkdownEditor, type MilkdownEditorHandle } from '@/lib/md-editor';
 import { assetsApi, writeboxApi, type WriteboxNote } from 'ui-sdk';
 import { assetSourceUrl } from 'ui-sdk';
 
-const AUTOSAVE_DELAY_MS = 1500;
+const AUTOSAVE_POLL_MS = 2000;
 
 type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 
@@ -120,8 +120,7 @@ export function WriteboxEditorPage({ id }: { id: number }) {
   const [deleting, setDeleting] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const savedRef = useRef({ title: '', content: '', font: '' });
-  const pendingRef = useRef<{ title: string; content: string; font: string } | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestRef = useRef<{ title: string; content: string; font: string } | null>(null);
 
   usePageTitle(t('writebox.title'));
 
@@ -138,6 +137,7 @@ export function WriteboxEditorPage({ id }: { id: number }) {
     }
     setTitle(note.title);
     savedRef.current = { title: note.title, content: note.content_md, font: note.font_family };
+    latestRef.current = null;
   }, [note]);
 
   const flush = useCallback(
@@ -159,6 +159,7 @@ export function WriteboxEditorPage({ id }: { id: number }) {
             font: updated.font_family,
           };
           setSaveState('saved');
+          toast.success(t('writebox.saved'));
           void queryClient.invalidateQueries({ queryKey: ['writebox', 'list'] });
         })
         .catch(() => {
@@ -169,48 +170,51 @@ export function WriteboxEditorPage({ id }: { id: number }) {
     [id, queryClient, t],
   );
 
-  const scheduleSave = useCallback(() => {
-    setSaveState('pending');
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
+  /*
+   * Autosave by polling: every AUTOSAVE_POLL_MS, snapshot the editor and
+   * persist it only when it differs from the last saved state. Polling groups
+   * rapid edits into one save per tick and does not depend on the editor
+   * firing change events (crepe does not reliably expose them).
+   */
+  useEffect(() => {
+    const timer = setInterval(() => {
       const editor = editorRef.current;
       if (editor === null) {
         return;
       }
-      flush({
-        title,
-        content: editor.getMarkdown(),
-        font: note?.font_family ?? '',
+      const snapshot = { title, content: editor.getMarkdown(), font: note?.font_family ?? '' };
+      latestRef.current = snapshot;
+      if (
+        snapshot.title === savedRef.current.title &&
+        snapshot.content === savedRef.current.content &&
+        snapshot.font === savedRef.current.font
+      ) {
+        return;
+      }
+      console.log('[writebox-autosave] change detected, saving', {
+        id,
+        contentLength: snapshot.content.length,
       });
-    }, AUTOSAVE_DELAY_MS);
-  }, [flush, title, note]);
+      flush(snapshot);
+    }, AUTOSAVE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [flush, title, note, id]);
 
-  // Flush any pending save when leaving the page so nothing is lost.
+  /*
+   * Flush the last polled snapshot when leaving the page so nothing is lost.
+   * The snapshot in `latestRef` is the source of truth here, not the editor:
+   * on unmount React detaches the child editor's ref before this cleanup
+   * runs, and `flush` no-ops when the snapshot matches the last saved state.
+   */
   useEffect(
     () => () => {
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-        const editor = editorRef.current;
-        if (editor !== null && pendingRef.current !== null) {
-          flush(pendingRef.current);
-        }
+      const latest = latestRef.current;
+      if (latest !== null) {
+        flush(latest);
       }
     },
     [flush],
   );
-
-  const onDocumentChange = useCallback(() => {
-    const editor = editorRef.current;
-    if (editor === null) {
-      return;
-    }
-    pendingRef.current = { title, content: editor.getMarkdown(), font: note?.font_family ?? '' };
-    scheduleSave();
-  }, [note, pendingRef, scheduleSave, title]);
 
   const rename = useMutation({
     mutationFn: (nextTitle: string) =>
@@ -368,7 +372,6 @@ export function WriteboxEditorPage({ id }: { id: number }) {
           key={id}
           defaultValue={note.content_md}
           onUpload={handleUpload}
-          onDocumentChange={onDocumentChange}
         />
       </div>
 
