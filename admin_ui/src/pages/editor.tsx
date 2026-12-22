@@ -41,7 +41,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useImageOptimize } from '@/hooks/use-image-optimize';
-import { ApiError, assetSourceUrl, sifrontUrl, writePreviewBuffer } from 'ui-sdk';
+import { ApiError, assetSourceUrl, sifrontUrl, writeboxApi, writePreviewBuffer } from 'ui-sdk';
 import { useAuth } from 'ui-sdk';
 import {
   buildFrontMatter,
@@ -291,7 +291,15 @@ function RevisionDiff({
   );
 }
 
-export function EditorPage({ slug, revision }: { slug: string | null; revision?: string }) {
+export function EditorPage({
+  slug,
+  revision,
+  fromNoteId,
+}: {
+  slug: string | null;
+  revision?: string;
+  fromNoteId?: number;
+}) {
   const { t } = useTranslation();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -304,6 +312,16 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
     queryKey: ['page', slug ?? 'new'],
     queryFn: () => (slug ? pagesApi.get({ slug }) : Promise.resolve(null)),
     enabled: editing,
+  });
+
+  /*
+   * "Create article from a writebox note": /admin/editor/new?from=<id>
+   * prefills title + body from the note before the editor mounts.
+   */
+  const noteQuery = useQuery({
+    queryKey: ['writebox', 'note', fromNoteId],
+    queryFn: () => writeboxApi.get(fromNoteId as number),
+    enabled: !editing && fromNoteId !== undefined,
   });
 
   const [title, setTitle] = useState('');
@@ -391,6 +409,18 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
   const [grantError, setGrantError] = useState<ApiError | null>(null);
 
   useEffect(() => {
+    if (!editing && fromNoteId !== undefined) {
+      const note = noteQuery.data;
+      if (note === undefined || loaded) {
+        return;
+      }
+      setTitle(note.title);
+      setBody(escapeTableCodePipes(note.content_md));
+      setSourceBody(escapeTableCodePipes(note.content_md));
+      setLoaded(true);
+      return;
+    }
+
     if (!editing || loaded) {
       return;
     }
@@ -478,7 +508,15 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
       );
       setLoaded(true);
     }
-  }, [editing, loaded, pageQuery.data, isRevisionPreview, revisionQuery.data]);
+  }, [
+    editing,
+    loaded,
+    pageQuery.data,
+    isRevisionPreview,
+    revisionQuery.data,
+    fromNoteId,
+    noteQuery.data,
+  ]);
 
   const handleUpload = useCallback(
     async (file: File): Promise<string> => {
@@ -1691,8 +1729,12 @@ export function EditorPage({ slug, revision }: { slug: string | null; revision?:
                   </div>
 
                   <div className={bodyTab === 'editor' ? 'block' : 'hidden'}>
-                    {(!editing || loaded) && (
+                    {/* with fromNoteId the mount waits for the note, so the
+                        prefilled body rides in as the editor's defaultValue */}
+                    {(!editing && fromNoteId === undefined) || loaded ? (
                       <MilkdownEditor ref={editorRef} defaultValue={body} onUpload={handleUpload} />
+                    ) : (
+                      <div className="h-96 animate-pulse bg-muted/40" />
                     )}
                   </div>
 

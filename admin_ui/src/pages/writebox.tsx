@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { NotebookPen, Plus, Search, Trash2 } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { FilePlus2, NotebookPen, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ function NoteCard({ note, locale }: { note: WriteboxNoteSummary; locale: string 
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const remove = useMutation({
     mutationFn: () => writeboxApi.delete(note.id),
@@ -44,15 +45,32 @@ function NoteCard({ note, locale }: { note: WriteboxNoteSummary; locale: string 
             {formatTimestamp(note.updated_at, locale)}
           </p>
         </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute top-3 right-3 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-          title={t('writebox.delete')}
-          onClick={() => setConfirming(true)}
-        >
-          <Trash2 className="size-4 text-muted-foreground" />
-        </Button>
+        <div className="mt-1 flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            title={t('writebox.createFromNote')}
+            onClick={() =>
+              navigate({
+                to: '/admin/editor/new',
+                search: { from: note.id },
+              })
+            }
+          >
+            <FilePlus2 className="size-3.5" />
+            {t('writebox.createFromNote')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ml-auto size-7"
+            title={t('writebox.delete')}
+            onClick={() => setConfirming(true)}
+          >
+            <Trash2 className="size-4 text-muted-foreground" />
+          </Button>
+        </div>
       </Card>
       <ConfirmDialog
         open={confirming}
