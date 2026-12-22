@@ -54,18 +54,21 @@ fts = "local"
 [sources.8c74fff3.pi]
 enabled = true
 root = "~/.pi/agent/sessions"
-# extra_roots = []  # legacy session stores adopted into this repo regardless
-                    # of cwd (e.g. a pre-rename project dir); picked up on
-                    # the next stage run automatically
+# Legacy session store of this project's pre-rename directory (single-php);
+# adopted into this repo regardless of cwd.
+extra_roots = ["~/.pi/agent/sessions/--home-yli-single-php--"]
 
 [sources.8c74fff3.pig]
 enabled = true
 root = "~/.pig/agent/sessions"
+extra_roots = ["~/.pig/agent/sessions/--home-yli-single-php--"]
 
 [sources.8c74fff3.opencode]
 enabled = true
 db = "~/.local/share/opencode/opencode.db"
 snapshot = "auto"
+# Legacy project dir whose sessions are adopted regardless of cwd.
+extra_roots = ["/home/yli/single-php"]
 
 [privacy]
 redact = true
