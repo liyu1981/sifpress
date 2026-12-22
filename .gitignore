@@ -76,3 +76,9 @@ admin_ui/.tanstack/
 
 # Local code intelligence index
 .codegraph/
+
+# atrain local state
+/.atrain/
+*.db-wal
+*.db-shm
+
