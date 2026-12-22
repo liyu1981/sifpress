@@ -41,6 +41,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useImageOptimize } from '@/hooks/use-image-optimize';
+import { toast } from 'sonner';
 import { ApiError, assetSourceUrl, sifrontUrl, writeboxApi, writePreviewBuffer } from 'ui-sdk';
 import { useAuth } from 'ui-sdk';
 import {
@@ -320,9 +321,12 @@ export function EditorPage({
    */
   const noteQuery = useQuery({
     queryKey: ['writebox', 'note', fromNoteId],
-    queryFn: () => writeboxApi.get(fromNoteId as number),
-    enabled: !editing && fromNoteId !== undefined,
+    // Number(): `from` may arrive as a string (URL-parsed search) when the
+    // route's coerce schema is bypassed, e.g. after a search validation error.
+    queryFn: () => writeboxApi.get(Number(fromNoteId)),
+    enabled: !editing && fromNoteId !== undefined && fromNoteId !== null,
   });
+  const noteErrorToastedRef = useRef(false);
 
   const [title, setTitle] = useState('');
   const [slugValue, setSlugValue] = useState('');
@@ -409,14 +413,27 @@ export function EditorPage({
   const [grantError, setGrantError] = useState<ApiError | null>(null);
 
   useEffect(() => {
-    if (!editing && fromNoteId !== undefined) {
+    if (!editing && fromNoteId !== undefined && fromNoteId !== null) {
       const note = noteQuery.data;
+      if (noteQuery.isError) {
+        // A failed note fetch must not strand the page on the loading
+        // skeleton forever: surface it once and hand back an empty editor.
+        if (!noteErrorToastedRef.current) {
+          noteErrorToastedRef.current = true;
+          toast.error(t('writebox.noteNotFound'));
+        }
+        setLoaded(true);
+        return;
+      }
       if (note === undefined || loaded) {
         return;
       }
       setTitle(note.title);
       setBody(escapeTableCodePipes(note.content_md));
       setSourceBody(escapeTableCodePipes(note.content_md));
+      // If the editor is already mounted (fromNoteId arrived after the first
+      // render), push the body in — defaultValue is only read at mount.
+      editorRef.current?.setMarkdown(note.content_md);
       setLoaded(true);
       return;
     }
@@ -516,6 +533,7 @@ export function EditorPage({
     revisionQuery.data,
     fromNoteId,
     noteQuery.data,
+    noteQuery.isError,
   ]);
 
   const handleUpload = useCallback(
@@ -1731,7 +1749,7 @@ export function EditorPage({
                   <div className={bodyTab === 'editor' ? 'block' : 'hidden'}>
                     {/* with fromNoteId the mount waits for the note, so the
                         prefilled body rides in as the editor's defaultValue */}
-                    {(!editing && fromNoteId === undefined) || loaded ? (
+                    {(!editing && fromNoteId === undefined) || loaded || noteQuery.isError ? (
                       <MilkdownEditor ref={editorRef} defaultValue={body} onUpload={handleUpload} />
                     ) : (
                       <div className="h-96 animate-pulse bg-muted/40" />
