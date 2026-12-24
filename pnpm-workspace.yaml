@@ -5,6 +5,7 @@ packages:
   - sifronts/sifpress2
 allowBuilds:
   '@google/genai': false
+  '@liyu1981/reagent@https://codeload.github.com/liyu1981/reagent/tar.gz/2da97dbfd7478e9a16b65d82f1b9e5a8edf369d4': true
   esbuild: true
   protobufjs: false
 minimumReleaseAgeExclude:

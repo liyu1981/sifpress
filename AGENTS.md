@@ -638,7 +638,10 @@ pnpm-lock.yaml      workspace lockfile
     `SifpressReAgent`): binds app i18n (`translate`), theme, `MarkdownView`
     (`renderMarkdown`), the Sifpress tool set
     (`admin_ui/src/lib/agent/sifpress-tools.ts` — search/tags/web + front
-    matter), sonner (`notify`) and asset uploads (`uploadFile`).
+    matter + the editor tools: `get_content`/`update_content`/
+    `get_selection`/`update_selection`/`get_commit_note`/`set_commit_note`/
+    `save`, which the ReAgent package no longer ships), sonner (`notify`) and
+    asset uploads (`uploadFile`).
   - **Host defaults** (`admin_ui/src/lib/agent/agent-defaults.ts`): because the
     package is vanilla, Sifpress re-declares what the old fork carried — the
     three built-in skills (SEO review, Markdown style, Image alt text) and the
